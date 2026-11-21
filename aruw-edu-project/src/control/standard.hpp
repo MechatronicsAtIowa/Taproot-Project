@@ -46,17 +46,19 @@ private:
     void registerSoldierIoMappings();
 
     Drivers &drivers;
+    tap::motor::DjiMotor agitatorMotor;
 
     // STEP 1 (Tank Drive): declare ChassisSubystem
-
+    chassis::ChassisSubsystem chassis;
     // STEP 2 (Tank Drive): declare ChassisTankDriveCommand
-
+    chassis::ChassisTankDriveCommand chassisTankDriveCommand;
     // STEP 1 (Agitator Control): declare VelocityAgitatorSubsystem
-
+    agitator::VelocityAgitatorSubsystem velocityAgitatorSubsystem;
     // STEP 2 (Agitator Control): declare MoveIntegralCommand
-
+    tap::control::setpoint::MoveIntegralCommand moveIntegralCommand;
     // STEP 6 (Agitator Control): declare HoldRepeatCommandMapping (rightSwitchUp)
-
+    tap::control::HoldRepeatCommandMapping rightSwitchUp;
     // STEP 7 (Agitator Control): declare HoldCommandMapping (leftMousePressed)
+    tap::control::HoldCommandMapping leftMousePressed;
 };
 }  // namespace control

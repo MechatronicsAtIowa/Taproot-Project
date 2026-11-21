@@ -31,8 +31,21 @@ using tap::motor::DjiMotor;
 namespace control::agitator
 {
 // STEP 1 (Agitator Control): create constructor
+VelocityAgitatorSubsystem::VelocityAgitatorSubsystem(
+    Drivers& drivers,
+    const control::algorithms::EduPidConfig& pidConfig,
+    tap::motor::DjiMotor& agitator)
+    : tap::control::setpoint::IntegrableSetpointSubsystem(&drivers),
+      agitator(agitator),
+      velocityPid(pidConfig)
+{
+}
 
 // STEP 2 (Agitator Control): initialize function
+void VelocityAgitatorSubsystem::initialize()
+{
+    agitator.initialize();
+}
 
 // STEP 6 (Agitator Control): refresh function
 

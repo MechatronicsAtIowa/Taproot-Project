@@ -30,8 +30,31 @@ using tap::algorithms::limitVal;
 namespace control::chassis
 {
 // STEP 1 (Tank Drive): Constructor
-
+ChassisTankDriveCommand::ChassisTankDriveCommand(
+    chassis::ChassisSubsystem &chassis,
+    ControlOperatorInterface &operatorInterface)
+: chassis(chassis),
+  operatorInterface(operatorInterface)
+{
+addSubsystemRequirement(&chassis);
+}
 // STEP 2 (Tank Drive): execute function
+void ChassisTankDriveCommand::execute()
+{
+    // Get the left and right stick values from the operator interface
+    float leftStick = limitVal(operatorInterface.getChassisTankLeftInput(), -1.0f, 1.0f);
+    float rightStick = limitVal(operatorInterface.getChassisTankRightInput(), -1.0f, 1.0f);
+
+    float leftmps = (leftStick * MAX_CHASSIS_SPEED_MPS);
+    float rightmps = (rightStick * MAX_CHASSIS_SPEED_MPS);
+
+    // Set the velocity of the chassis
+    chassis.setVelocityTankDrive(leftmps, rightmps);
+}
 
 // STEP 3 (Tank Drive): end function
+void ChassisTankDriveCommand::end(bool interrupted)
+{
+    chassis.setVelocityTankDrive(0.0f, 0.0f);
+}
 };  // namespace control::chassis

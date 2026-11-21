@@ -28,10 +28,62 @@ using tap::algorithms::limitVal;
 namespace control::chassis
 {
 // STEP 1 (Tank Drive): create constructor
+ChassisSubsystem::ChassisSubsystem(Drivers& drivers, const ChassisConfig& config) 
+: tap::control::Subsystem(&drivers),
+  desiredOutput{0.0f, 0.0f, 0.0f, 0.0f},
+ pidControllers{
+   Pid(),
+   Pid(),
+   Pid(),
+   Pid()
+ },
+ // Drivers, ID, CAN bus, isInverted, name
+  motors{
+    Motor(&drivers, config.leftFrontId, config.canBus, false, "Left Front"),
+    Motor(&drivers, config.leftBackId, config.canBus, false, "Left Back"),
+    Motor(&drivers, config.rightFrontId, config.canBus, true, "Right Front"),
+    Motor(&drivers, config.rightBackId, config.canBus, true, "Right Back")}
+{
+    // Initialize the PID controllers
+    for (auto& pid : pidControllers)
+    {
+        pid.setParameter(config.wheelVelocityPidConfig);
+    }
+}
+
 
 // STEP 2 (Tank Drive): initialize function
+void ChassisSubsystem::initialize()
+{
+    for (Motor& motor : motors)
+    {
+        motor.initialize();
+    }
+}
 
 // STEP 3 (Tank Drive): setVelocityTankDrive function
+void ChassisSubsystem::setVelocityTankDrive(float left, float right)
+{
+    // Convert m/s to RPM
+    float leftRpm = mpsToRpm(left);
+    float rightRpm = mpsToRpm(right);
+
+    // Set desired output for each motor
+    desiredOutput[static_cast<int>(MotorId::LF)] = limitVal(leftRpm, -MAX_WHEELSPEED_RPM, MAX_WHEELSPEED_RPM);
+    desiredOutput[static_cast<int>(MotorId::LB)] = limitVal(leftRpm, -MAX_WHEELSPEED_RPM, MAX_WHEELSPEED_RPM);
+    desiredOutput[static_cast<int>(MotorId::RF)] = limitVal(rightRpm, -MAX_WHEELSPEED_RPM, MAX_WHEELSPEED_RPM);
+    desiredOutput[static_cast<int>(MotorId::RB)] = limitVal(rightRpm, -MAX_WHEELSPEED_RPM, MAX_WHEELSPEED_RPM);
+}
 
 // STEP 4 (Tank Drive): refresh function
+void ChassisSubsystem::refresh()
+{
+    for (size_t i = 0; i < motors.size(); i++)
+    {
+        float error = desiredOutput[i] - motors[i].getShaftRPM();
+        pidControllers[i].update(error);
+        motors[i].setDesiredOutput(static_cast<int32_t>(pidControllers[i].getValue()));
+    }
+}
+
 }  // namespace control::chassis

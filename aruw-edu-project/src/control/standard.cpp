@@ -33,10 +33,43 @@ using tap::motor::MotorId;
 
 namespace control
 {
-Robot::Robot(Drivers &drivers) : drivers(drivers)
-// STEP 3 (Tank Drive): construct ChassisSubsystem and ChassisTankDriveCommand
-// STEP 3 (Agitator Control): construct VelocityAgitatorSubsystem and MoveIntegralCommand
-// STEP 8 (Agitator Control): construct HoldRepeatCommandMapping and HoldCommandMapping
+Robot::Robot(Drivers &drivers)
+    : drivers(drivers),
+      chassis(
+          drivers,
+          chassis::ChassisConfig{
+              MotorId::MOTOR1,
+              MotorId::MOTOR2,
+              MotorId::MOTOR3,
+              MotorId::MOTOR4,
+              CanBus::CAN_BUS1,
+              {1.0f, 0.0f, 0.0f, 0.0f, 16000.0f}}),
+      chassisTankDriveCommand(chassis, drivers.controlOperatorInterface),
+      agitatorMotor(
+          &drivers,
+          MotorId::MOTOR5,
+          CanBus::CAN_BUS1,
+          false,
+          "Agitator"),
+      velocityAgitatorSubsystem(
+          drivers,
+          control::algorithms::EduPidConfig{1.0f, 0.0f, 0.0f, 0.0f, 16000.0f},
+          agitatorMotor),
+      moveIntegralCommand(
+          velocityAgitatorSubsystem,
+          tap::control::setpoint::MoveIntegralCommand::Config{
+              2.0f * M_PI,
+              10.0f,
+              0.1f}),
+      rightSwitchUp(
+          &drivers,
+          {&moveIntegralCommand},
+          RemoteMapState(Remote::Switch::RIGHT_SWITCH, Remote::SwitchState::UP),
+          true),
+      leftMousePressed(
+          &drivers,
+          {&moveIntegralCommand},
+          RemoteMapState(RemoteMapState::MouseButton::LEFT))
 {
 }
 
@@ -52,18 +85,25 @@ void Robot::initSubsystemCommands()
 void Robot::initializeSubsystems()
 {
     // STEP 4 (Tank Drive): initialize declared ChassisSubsystem
+    chassis.initialize( );
+    
     // STEP 4 (Agitator Control): initialize declared VelocityAgitatorSubsystem
+    velocityAgitatorSubsystem.initialize( );
 }
 
 void Robot::registerSoldierSubsystems()
 {
     // STEP 5 (Tank Drive): register declared ChassisSubsystem
+    drivers.commandScheduler.registerSubsystem(&chassis);
+
     // STEP 5 (Agitator Control): register declared VelocityAgitatorSubsystem
+    drivers.commandScheduler.registerSubsystem(&velocityAgitatorSubsystem);
 }
 
 void Robot::setDefaultSoldierCommands()
 {
     // STEP 6 (Tank Drive): set ChassisTanKDriveCommand as default command for ChassisSubsystem
+    chassis.setDefaultCommand(&chassisTankDriveCommand);
 }
 
 void Robot::startSoldierCommands() {}
@@ -71,5 +111,7 @@ void Robot::startSoldierCommands() {}
 void Robot::registerSoldierIoMappings()
 {
     // STEP 9 (Agitator Control): register HoldRepeatCommandMapping and HoldCommandMapping
+    drivers.commandMapper.addMap(&rightSwitchUp);
+    drivers.commandMapper.addMap(&leftMousePressed);
 }
 }  // namespace control
