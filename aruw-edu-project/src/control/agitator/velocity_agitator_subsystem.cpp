@@ -32,10 +32,11 @@ namespace control::agitator
 {
 // STEP 1 (Agitator Control): create constructor
 VelocityAgitatorSubsystem::VelocityAgitatorSubsystem(
-    Drivers&,
+    Drivers& drivers,
     const control::algorithms::EduPidConfig& pidConfig,
     tap::motor::DjiMotor& agitator)
-    : agitator(agitator),
+    : tap::control::Subsystem(&drivers),
+      agitator(agitator),
       velocityPid(pidConfig)
 {
 }
