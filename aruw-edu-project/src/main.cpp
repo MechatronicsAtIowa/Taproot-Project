@@ -27,6 +27,10 @@
 
 #include "drivers_singleton.hpp"
 
+#ifdef PLATFORM_HOSTED
+#include "sim_console.hpp"
+#endif
+
 static constexpr float IMU_SMAPLE_FREQUENCY = 500;
 static constexpr float MAHONY_KP = 0.5f;
 static constexpr float MAHONY_KI = 0;
@@ -34,6 +38,10 @@ static constexpr float MAHONY_KI = 0;
 tap::arch::PeriodicMilliTimer sendMotorTimeout(2);
 
 control::Robot robot(*DoNotUse_getDrivers());
+
+#ifdef PLATFORM_HOSTED
+control::sim::ConsoleSimulator consoleSimulator(*DoNotUse_getDrivers());
+#endif
 
 // Place any sort of input/output initialization here. For example, place
 // serial init stuff here.
@@ -57,10 +65,18 @@ int main()
     initializeIo(drivers);
     robot.initSubsystemCommands();
 
+#ifdef PLATFORM_HOSTED
+    consoleSimulator.initialize();
+#endif
+
     while (1)
     {
         // do this as fast as you can
         PROFILE(drivers->profiler, updateIo, (drivers));
+
+#ifdef PLATFORM_HOSTED
+        consoleSimulator.update();
+#endif
 
         if (sendMotorTimeout.execute())
         {

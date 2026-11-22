@@ -188,4 +188,87 @@ void Remote::reset()
 
 uint32_t Remote::getUpdateCounter() const { return remote.updateCounter; }
 
+#ifdef PLATFORM_HOSTED
+void Remote::setChannel(Channel channel, float value)
+{
+    const int16_t rawValue =
+        static_cast<int16_t>(tap::algorithms::limitVal(value, -1.0f, 1.0f) * STICK_MAX_VALUE);
+
+    switch (channel)
+    {
+        case Channel::RIGHT_HORIZONTAL:
+            remote.rightHorizontal = rawValue;
+            break;
+        case Channel::RIGHT_VERTICAL:
+            remote.rightVertical = rawValue;
+            break;
+        case Channel::LEFT_HORIZONTAL:
+            remote.leftHorizontal = rawValue;
+            break;
+        case Channel::LEFT_VERTICAL:
+            remote.leftVertical = rawValue;
+            break;
+    }
+
+    connected = true;
+    lastRead = tap::arch::clock::getTimeMilliseconds();
+}
+
+void Remote::setSwitch(Switch channelSwitch, SwitchState state)
+{
+    if (channelSwitch == Switch::LEFT_SWITCH)
+    {
+        remote.leftSwitch = state;
+    }
+    else
+    {
+        remote.rightSwitch = state;
+    }
+
+    connected = true;
+    lastRead = tap::arch::clock::getTimeMilliseconds();
+    drivers->commandMapper.handleKeyStateChange(
+        remote.key,
+        remote.leftSwitch,
+        remote.rightSwitch,
+        remote.mouse.l,
+        remote.mouse.r);
+}
+
+void Remote::setMouse(bool leftPressed, bool rightPressed)
+{
+    remote.mouse.l = leftPressed;
+    remote.mouse.r = rightPressed;
+    connected = true;
+    lastRead = tap::arch::clock::getTimeMilliseconds();
+    drivers->commandMapper.handleKeyStateChange(
+        remote.key,
+        remote.leftSwitch,
+        remote.rightSwitch,
+        remote.mouse.l,
+        remote.mouse.r);
+}
+
+void Remote::setKeyState(uint16_t keyMask)
+{
+    remote.key = keyMask;
+    connected = true;
+    lastRead = tap::arch::clock::getTimeMilliseconds();
+    drivers->commandMapper.handleKeyStateChange(
+        remote.key,
+        remote.leftSwitch,
+        remote.rightSwitch,
+        remote.mouse.l,
+        remote.mouse.r);
+}
+
+void Remote::setWheel(float value)
+{
+    remote.wheel =
+        static_cast<int16_t>(tap::algorithms::limitVal(value, -1.0f, 1.0f) * STICK_MAX_VALUE);
+    connected = true;
+    lastRead = tap::arch::clock::getTimeMilliseconds();
+}
+#endif
+
 }  // namespace tap::communication::serial

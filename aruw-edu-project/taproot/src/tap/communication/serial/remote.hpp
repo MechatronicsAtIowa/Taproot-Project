@@ -180,6 +180,15 @@ public:
      */
     mockable uint32_t getUpdateCounter() const;
 
+#ifdef PLATFORM_HOSTED
+    /// Hosted-simulator input setters. Not available on firmware builds.
+    void setChannel(Channel channel, float value);
+    void setSwitch(Switch channelSwitch, SwitchState state);
+    void setMouse(bool leftPressed, bool rightPressed);
+    void setKeyState(uint16_t keyMask);
+    void setWheel(float value);
+#endif
+
 private:
     static const int REMOTE_BUF_LEN = 18;              ///< Length of the remote recieve buffer.
     static const int REMOTE_READ_TIMEOUT = 6;          ///< Timeout delay between valid packets.
