@@ -1,7 +1,11 @@
 #pragma once
 
-#ifdef PLATFORM_HOSTED
+#if defined(PLATFORM_HOSTED) && !defined(ENV_UNIT_TESTS)
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+#include <atomic>
 #include <memory>
 #include <vector>
 
@@ -19,23 +23,43 @@ public:
 
     void initialize();
     void update();
+    bool shouldExit() const { return exitRequested.load(); }
 
 private:
     Drivers& drivers;
-    uint32_t lastDashboardUpdate{0};
+    std::atomic<bool> exitRequested{false};
+    std::atomic<bool> keyW{false};
+    std::atomic<bool> keyS{false};
+    std::atomic<bool> keyI{false};
+    std::atomic<bool> keyK{false};
+    std::atomic<bool> keyA{false};
+    std::atomic<bool> keyD{false};
+    std::atomic<bool> keyJ{false};
+    std::atomic<bool> keyL{false};
+    std::atomic<bool> keyQ{false};
+    std::atomic<bool> keyE{false};
+    std::atomic<bool> keyR{false};
+    std::atomic<bool> keyX{false};
+    std::atomic<bool> keySpace{false};
+    std::atomic<bool> rightMouse{false};
+
     float leftVertical{0};
     float rightVertical{0};
     float leftHorizontal{0};
     float rightHorizontal{0};
     bool leftMouse{false};
-    bool rightMouse{false};
     tap::communication::serial::Remote::SwitchState rightSwitch{
         tap::communication::serial::Remote::SwitchState::MID};
 
     std::vector<std::shared_ptr<tap::motor::motorsim::MotorSim>> motorSims;
 
     void updateKeyboard();
-    void printDashboard();
+    void createWindow();
+    void paintWindow(void* deviceContext);
+
+#ifdef _WIN32
+    static LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM param1, LPARAM param2);
+#endif
 };
 }  // namespace control::sim
 

@@ -27,7 +27,7 @@
 
 #include "drivers_singleton.hpp"
 
-#ifdef PLATFORM_HOSTED
+#if defined(PLATFORM_HOSTED) && !defined(ENV_UNIT_TESTS)
 #include "sim_console.hpp"
 #endif
 
@@ -39,7 +39,7 @@ tap::arch::PeriodicMilliTimer sendMotorTimeout(2);
 
 control::Robot robot(*DoNotUse_getDrivers());
 
-#ifdef PLATFORM_HOSTED
+#if defined(PLATFORM_HOSTED) && !defined(ENV_UNIT_TESTS)
 control::sim::ConsoleSimulator consoleSimulator(*DoNotUse_getDrivers());
 #endif
 
@@ -65,16 +65,23 @@ int main()
     initializeIo(drivers);
     robot.initSubsystemCommands();
 
-#ifdef PLATFORM_HOSTED
+#if defined(PLATFORM_HOSTED) && !defined(ENV_UNIT_TESTS)
     consoleSimulator.initialize();
 #endif
 
     while (1)
     {
+#if defined(PLATFORM_HOSTED) && !defined(ENV_UNIT_TESTS)
+        if (consoleSimulator.shouldExit())
+        {
+            return 0;
+        }
+#endif
+
         // do this as fast as you can
         PROFILE(drivers->profiler, updateIo, (drivers));
 
-#ifdef PLATFORM_HOSTED
+#if defined(PLATFORM_HOSTED) && !defined(ENV_UNIT_TESTS)
         consoleSimulator.update();
 #endif
 

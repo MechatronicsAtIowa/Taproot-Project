@@ -141,6 +141,8 @@ if args["PROFILING"] == "true":
 if args["TARGET_ENV"] == "sim":
     env.AppendUnique(CPPFLAGS=["-DPLATFORM_HOSTED"])
     env.AppendUnique(LIBS=HOSTED_LIBS)
+    if sys.platform == "win32":
+        env.AppendUnique(LIBS=["gdi32", "user32"])
     env.AppendUnique(CPPPATH=[
         abspath(r"modm/ext/cmsis/dsp"),
         abspath(r"modm/ext/cmsis/core")
