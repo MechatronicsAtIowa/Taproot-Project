@@ -28,10 +28,37 @@ namespace control::algorithms
 {
 float EduPid::runControllerDerivateError(float error, float dt)
 {
+    //No update
+    if (dt == 0.0f)
+    {
+        return output;
+    }
+
     // Remove these during implementation
-    UNUSED(error);
-    UNUSED(dt);
+    // UNUSED(error);
+    // UNUSED(dt);
     // STEP 1: implement PID controller
+
+    currErrorP = error;
+    currErrorI += error * dt;
+    currErrorD = (error - prevError) / dt;
+    prevError = error;
+
+
+    //Coefficients
+    float p = pidConfig.kp * currErrorP;
+    float i = pidConfig.ki * currErrorI;
+    float d = pidConfig.kd * currErrorD;
+
+    //clamp ts (avoid integral windup)
+    i = limitVal(i, -pidConfig.maxICumulative, pidConfig.maxICumulative);
+
+    //PID Formula
+    output = p + i + d;
+
+    //clamp ts fr
+    output = limitVal(output, -pidConfig.maxOutput, pidConfig.maxOutput);
+
     return output;
 }
 

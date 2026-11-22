@@ -32,11 +32,10 @@ namespace control::agitator
 {
 // STEP 1 (Agitator Control): create constructor
 VelocityAgitatorSubsystem::VelocityAgitatorSubsystem(
-    Drivers& drivers,
+    Drivers&,
     const control::algorithms::EduPidConfig& pidConfig,
     tap::motor::DjiMotor& agitator)
-    : tap::control::setpoint::IntegrableSetpointSubsystem(&drivers),
-      agitator(agitator),
+    : agitator(agitator),
       velocityPid(pidConfig)
 {
 }
@@ -48,20 +47,68 @@ void VelocityAgitatorSubsystem::initialize()
 }
 
 // STEP 6 (Agitator Control): refresh function
+void VelocityAgitatorSubsystem::refresh()
+{
+    if (!isOnline())
+    {
+        calibrated = false;
+    }
+
+    if (calibrated)
+    {
+        const uint32_t currentTime = getTimeMilliseconds();
+        const float error = getSetpoint()-getCurrentValue();
+        velocityPid.runControllerDerivateError(error, currentTime - prevTime);
+        agitator.setDesiredOutput(static_cast<int32_t>(velocityPid.getOutput()));
+        prevTime = currentTime;
+    }
+    else
+    {
+        calibrateHere();
+    }
+}
 
 // STEP 3 (Agitator Control): getSetpoint function
+float VelocityAgitatorSubsystem::getSetpoint() const { return velocitySetpoint; }
 
 // STEP 4 (Agitator Control): getCurrentValue function
+float VelocityAgitatorSubsystem::getCurrentValue() const
+{
+    // return static_cast<float>(agitator.getShaftRPM()) * 2.0f * M_PI /
+    //        (60.0f * AGITATOR_GEAR_RATIO_M2006);
+    return static_cast<float>(agitator.getShaftRPM()) * 2.0f * M_PI /
+            (60.0f * AGITATOR_GEAR_RATIO_GM6020);
+}
 
 // STEP 5 (Agitator Control): calibrateHere function
+bool VelocityAgitatorSubsystem::calibrateHere()
+{
+    if (!isOnline())
+    {
+        return false;
+    }
+
+    agitatorCalibratedZeroAngle = getUncalibratedAgitatorAngle();
+    calibrated = true;
+    return true;
+}
 
 // STEP 7 (Agitator Control): isOnline function
+bool VelocityAgitatorSubsystem::isOnline() { 
+    return agitator.isMotorOnline(); 
+}
 
 // STEP 8 (Agitator Control): getCurrentValueIntegral function
+float VelocityAgitatorSubsystem::getCurrentValueIntegral() const
+{
+    return calibrated ? getUncalibratedAgitatorAngle() - agitatorCalibratedZeroAngle : 0.0f;
+}
 
 float VelocityAgitatorSubsystem::getUncalibratedAgitatorAngle() const
 {
-    return (2.0f * M_PI / static_cast<float>(DjiMotor::ENC_RESOLUTION)) *
-           agitator.getEncoderUnwrapped() / AGITATOR_GEAR_RATIO_M2006;
+    // return (2.0f * M_PI / static_cast<float>(DjiMotor::ENC_RESOLUTION)) *
+    //        agitator.getEncoderUnwrapped() / AGITATOR_GEAR_RATIO_M2006;
+     return (2.0f * M_PI / static_cast<float>(DjiMotor::ENC_RESOLUTION)) *
+           agitator.getEncoderUnwrapped() / AGITATOR_GEAR_RATIO_GM6020;
 }
 }  // namespace control::agitator

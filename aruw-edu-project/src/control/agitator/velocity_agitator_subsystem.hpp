@@ -41,6 +41,9 @@ public:
      * Agitator gear ratios of different motors, for determining shaft rotation angle.
      */
     static constexpr float AGITATOR_GEAR_RATIO_M2006 = 36.0f;
+    
+    static constexpr float AGITATOR_GEAR_RATIO_GM6020 = 1.0f;
+
 
     /**
      * Construct an agitator with the passed in velocity PID parameters, gear ratio, and

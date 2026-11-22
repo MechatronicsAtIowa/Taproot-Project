@@ -41,11 +41,12 @@ namespace tap::motor
  */
 enum MotorId : uint32_t
 {
-    MOTOR1 = 0X201,
-    MOTOR2 = 0x202,
-    MOTOR3 = 0x203,
-    MOTOR4 = 0x204,
-    MOTOR5 = 0x205,
+    //Assuming Canbus 1 for first 4 and Canbus 2 for last 4
+    MOTOR1 = 0X201, // Left Front (M3508) CAN ID = 1
+    MOTOR2 = 0x202, // Left Back (M3508)
+    MOTOR3 = 0x203, // Right Front (M3508)
+    MOTOR4 = 0x204, // Right Back (M3508)
+    MOTOR5 = 0x205, // Agitator (GM6020)
     MOTOR6 = 0x206,
     MOTOR7 = 0x207,
     MOTOR8 = 0x208,

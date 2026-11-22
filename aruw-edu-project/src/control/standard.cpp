@@ -38,18 +38,18 @@ Robot::Robot(Drivers &drivers)
       chassis(
           drivers,
           chassis::ChassisConfig{
-              MotorId::MOTOR1,
-              MotorId::MOTOR2,
-              MotorId::MOTOR3,
-              MotorId::MOTOR4,
-              CanBus::CAN_BUS1,
+              MotorId::MOTOR1, //left front (M3508)
+              MotorId::MOTOR2, //left back (M3508)
+              MotorId::MOTOR3, //right front (M3508)
+              MotorId::MOTOR4, //right back (M3508)
+              CanBus::CAN_BUS1, //chassis bus
               {1.0f, 0.0f, 0.0f, 0.0f, 16000.0f}}),
       chassisTankDriveCommand(chassis, drivers.controlOperatorInterface),
       agitatorMotor(
           &drivers,
-          MotorId::MOTOR5,
-          CanBus::CAN_BUS1,
-          false,
+          MotorId::MOTOR5, //agitator motor (GM6020)
+          CanBus::CAN_BUS2, //agitator bus
+          false, //CCW?
           "Agitator"),
       velocityAgitatorSubsystem(
           drivers,
