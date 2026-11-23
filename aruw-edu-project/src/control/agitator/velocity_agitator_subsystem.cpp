@@ -57,11 +57,24 @@ void VelocityAgitatorSubsystem::refresh()
 
     if (calibrated)
     {
-        const uint32_t currentTime = getTimeMilliseconds();
-        const float error = getSetpoint()-getCurrentValue();
-        velocityPid.runControllerDerivateError(error, currentTime - prevTime);
-        agitator.setDesiredOutput(static_cast<int32_t>(velocityPid.getOutput()));
-        prevTime = currentTime;
+        if (getSetpoint() == 0.0f)
+        {
+            velocityPid.reset();
+            agitator.setDesiredOutput(0);
+            prevTime = getTimeMilliseconds();
+        }
+        else
+        {
+            const uint32_t currentTime = getTimeMilliseconds();
+            if (prevTime == 0)
+            {
+                prevTime = currentTime;
+            }
+            const float error = getSetpoint() - getCurrentValue();
+            velocityPid.runControllerDerivateError(error, currentTime - prevTime);
+            agitator.setDesiredOutput(static_cast<int32_t>(velocityPid.getOutput()));
+            prevTime = currentTime;
+        }
     }
     else
     {

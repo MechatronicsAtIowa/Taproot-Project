@@ -42,6 +42,10 @@ private:
     std::atomic<bool> keyX{false};
     std::atomic<bool> keySpace{false};
     std::atomic<bool> rightMouse{false};
+    uint32_t lastDiagnosticUpdate{0};
+#ifdef _WIN32
+    HWND windowHandle{nullptr};
+#endif
 
     float leftVertical{0};
     float rightVertical{0};

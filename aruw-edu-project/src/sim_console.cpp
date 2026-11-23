@@ -15,6 +15,7 @@
 #include "tap/control/command.hpp"
 #include "tap/control/command_scheduler.hpp"
 #include "tap/control/subsystem.hpp"
+#include "tap/control/setpoint/interfaces/integrable_setpoint_subsystem.hpp"
 #include "tap/motor/dji_motor.hpp"
 #include "tap/motor/motorsim/dji_motor_sim_handler.hpp"
 
@@ -43,7 +44,10 @@ void ConsoleSimulator::initialize()
     motorSims.push_back(std::make_shared<MotorSim>(chassisConfig));
     motorSims.push_back(std::make_shared<MotorSim>(chassisConfig));
     motorSims.push_back(std::make_shared<MotorSim>(chassisConfig));
-    motorSims.push_back(std::make_shared<MotorSim>(chassisConfig));
+    tap::motor::motorsim::MotorSim::Config agitatorConfig = chassisConfig;
+    agitatorConfig.maxInputMag = 30000;
+    agitatorConfig.maxW = 469;
+    motorSims.push_back(std::make_shared<MotorSim>(agitatorConfig));
     motorSims.push_back(std::make_shared<MotorSim>(chassisConfig));
 
     DjiMotorSimHandler::getInstance()->registerSim(
@@ -70,11 +74,104 @@ void ConsoleSimulator::update()
     updateKeyboard();
 
     tap::motor::motorsim::DjiMotorSimHandler::getInstance()->updateSims();
+
+    const uint32_t now = tap::arch::clock::getTimeMilliseconds();
+    if (now - lastDiagnosticUpdate >= 1000)
+    {
+        lastDiagnosticUpdate = now;
+
+        const tap::motor::DjiMotor* agitator =
+            drivers.djiMotorTxHandler.getCan2Motor(tap::motor::MOTOR5);
+        bool moveIntegralScheduled = false;
+        float agitatorSetpoint = 0.0f;
+        float agitatorCurrent = 0.0f;
+        float agitatorIntegral = 0.0f;
+        bool agitatorCalibrated = false;
+        bool agitatorFound = false;
+        for (auto it = drivers.commandScheduler.cmdMapBegin();
+             it != drivers.commandScheduler.cmdMapEnd();
+             ++it)
+        {
+            if (std::strcmp((*it)->getName(), "move integral command") == 0)
+            {
+                moveIntegralScheduled = true;
+                break;
+            }
+        }
+        for (auto it = drivers.commandScheduler.subMapBegin();
+             it != drivers.commandScheduler.subMapEnd();
+             ++it)
+        {
+            auto* setpointSubsystem =
+                dynamic_cast<tap::control::setpoint::IntegrableSetpointSubsystem*>(*it);
+            if (setpointSubsystem != nullptr &&
+                std::strcmp(setpointSubsystem->getName(), "velocity agitator") == 0)
+            {
+                agitatorFound = true;
+                agitatorSetpoint = setpointSubsystem->getSetpoint();
+                agitatorCurrent = setpointSubsystem->getCurrentValue();
+                agitatorIntegral = setpointSubsystem->getCurrentValueIntegral();
+                agitatorCalibrated = setpointSubsystem->isCalibrated();
+                break;
+            }
+        }
+
+        std::printf(
+            "[agitator] keys Q=%d E=%d R=%d Space=%d switch=%d command=%s "
+            "sub=%s setpoint=%.2f current=%.2f integral=%.2f calibrated=%d",
+            keyQ.load(),
+            keyE.load(),
+            keyR.load(),
+            keySpace.load(),
+            static_cast<int>(rightSwitch),
+            moveIntegralScheduled ? "scheduled" : "not-scheduled",
+            agitatorFound ? "registered" : "missing",
+            agitatorSetpoint,
+            agitatorCurrent,
+            agitatorIntegral,
+            agitatorCalibrated);
+
+        if (agitator != nullptr)
+        {
+            std::printf(
+                " online=%d desired=%d rpm=%d encoder=%lld\n",
+                agitator->isMotorOnline(),
+                agitator->getOutputDesired(),
+                agitator->getShaftRPM(),
+                static_cast<long long>(agitator->getEncoderUnwrapped()));
+        }
+        else
+        {
+            std::printf(" motor=unregistered\n");
+        }
+        std::fflush(stdout);
+    }
 }
 
 void ConsoleSimulator::updateKeyboard()
 {
 #ifdef _WIN32
+    const bool simulatorHasFocus =
+        windowHandle != nullptr && GetForegroundWindow() == windowHandle;
+
+    if (simulatorHasFocus)
+    {
+        keyW.store((GetAsyncKeyState('W') & 0x8000) != 0);
+        keyS.store((GetAsyncKeyState('S') & 0x8000) != 0);
+        keyI.store((GetAsyncKeyState('I') & 0x8000) != 0);
+        keyK.store((GetAsyncKeyState('K') & 0x8000) != 0);
+        keyA.store((GetAsyncKeyState('A') & 0x8000) != 0);
+        keyD.store((GetAsyncKeyState('D') & 0x8000) != 0);
+        keyJ.store((GetAsyncKeyState('J') & 0x8000) != 0);
+        keyL.store((GetAsyncKeyState('L') & 0x8000) != 0);
+        keyQ.store((GetAsyncKeyState('Q') & 0x8000) != 0);
+        keyE.store((GetAsyncKeyState('E') & 0x8000) != 0);
+        keyR.store((GetAsyncKeyState('R') & 0x8000) != 0);
+        keyX.store((GetAsyncKeyState('X') & 0x8000) != 0);
+        keySpace.store((GetAsyncKeyState(VK_SPACE) & 0x8000) != 0);
+        rightMouse.store((GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0);
+    }
+
     if (keyX.load())
     {
         leftVertical = 0;
@@ -90,17 +187,17 @@ void ConsoleSimulator::updateKeyboard()
         rightHorizontal = keyL.load() ? 1.0f : (keyJ.load() ? -1.0f : 0.0f);
     }
 
-    if (keyQ.load())
-    {
-        rightSwitch = tap::communication::serial::Remote::SwitchState::UP;
-    }
-    else if (keyE.load())
+    if (keyE.load())
     {
         rightSwitch = tap::communication::serial::Remote::SwitchState::MID;
     }
     else if (keyR.load())
     {
         rightSwitch = tap::communication::serial::Remote::SwitchState::DOWN;
+    }
+    else if (keyQ.load())
+    {
+        rightSwitch = tap::communication::serial::Remote::SwitchState::UP;
     }
 
     leftMouse = keySpace.load();
@@ -155,6 +252,7 @@ void ConsoleSimulator::createWindow()
             return;
         }
 
+        windowHandle = window;
         ShowWindow(window, SW_SHOW);
         UpdateWindow(window);
         SetTimer(window, 1, 250, nullptr);

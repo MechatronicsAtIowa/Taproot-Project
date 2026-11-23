@@ -49,11 +49,11 @@ Robot::Robot(Drivers &drivers)
           &drivers,
           MotorId::MOTOR5, //agitator motor (GM6020)
           CanBus::CAN_BUS2, //agitator bus
-          false, //CCW?
+          false, // Positive agitator command direction
           "Agitator"),
       velocityAgitatorSubsystem(
           drivers,
-          control::algorithms::EduPidConfig{1.0f, 0.0f, 0.0f, 0.0f, 16000.0f},
+          control::algorithms::EduPidConfig{500.0f, 0.0f, 0.0f, 0.0f, 16000.0f},
           agitatorMotor),
       moveIntegralCommand(
           velocityAgitatorSubsystem,
