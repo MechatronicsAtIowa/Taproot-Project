@@ -178,10 +178,10 @@ static constexpr ChassisSubsystemParams NONZERO_TARGET_CORRECT_WHEELSPEED{
     .left = -1,
     .right = 1,
 
-    .lfActualRpm = -4774.65,
-    .lbActualRpm = -4774.65,
-    .rbActualRpm = 4774.65,
-    .rfActualRpm = 4774.65,
+    .lfActualRpm = -MAX_WHEELSPEED,
+    .lbActualRpm = -MAX_WHEELSPEED,
+    .rbActualRpm = MAX_WHEELSPEED,
+    .rfActualRpm = MAX_WHEELSPEED,
 };
 static constexpr ChassisSubsystemParams DESIRED_OVER_MAX{
     .left = 10000,
@@ -191,6 +191,15 @@ static constexpr ChassisSubsystemParams DESIRED_OVER_MAX{
     .lbActualRpm = MAX_WHEELSPEED,
     .rbActualRpm = -MAX_WHEELSPEED,
     .rfActualRpm = -MAX_WHEELSPEED,
+};
+static constexpr ChassisSubsystemParams TARGET_CLAMPED_TO_MAX{
+    .left = 10000,
+    .right = 10000,
+
+    .lfActualRpm = MAX_WHEELSPEED,
+    .lbActualRpm = MAX_WHEELSPEED,
+    .rbActualRpm = MAX_WHEELSPEED,
+    .rfActualRpm = MAX_WHEELSPEED,
 };
 
 INSTANTIATE_TEST_SUITE_P(
@@ -202,5 +211,6 @@ INSTANTIATE_TEST_SUITE_P(
         POSITIVE_TARGET_ZERO_WHEELSPEED,
         NEGATIVE_TARGET_ZERO_WHEELSPEED,
         NONZERO_TARGET_CORRECT_WHEELSPEED,
-        DESIRED_OVER_MAX));
+        DESIRED_OVER_MAX,
+        TARGET_CLAMPED_TO_MAX));
 }  // namespace control::chassis

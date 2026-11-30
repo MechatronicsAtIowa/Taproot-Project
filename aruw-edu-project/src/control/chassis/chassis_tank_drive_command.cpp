@@ -41,6 +41,14 @@ addSubsystemRequirement(&chassis);
 // STEP 2 (Tank Drive): execute function
 void ChassisTankDriveCommand::execute()
 {
+#if defined(TARGET_MOTOR_CAN_TEST)
+    static constexpr float TEST_GEARBOX_OUTPUT_RPM = 500.0f;
+    static constexpr float WHEEL_DIAMETER_M = 0.076f;
+    static constexpr float TEST_SPEED_MPS =
+        TEST_GEARBOX_OUTPUT_RPM * (3.14159265358979323846f * WHEEL_DIAMETER_M) / 60.0f;
+
+    chassis.setVelocityTankDrive(TEST_SPEED_MPS, 0.0f);
+#else
     // Get the left and right stick values from the operator interface
     float leftStick = limitVal(operatorInterface.getChassisTankLeftInput(), -1.0f, 1.0f);
     float rightStick = limitVal(operatorInterface.getChassisTankRightInput(), -1.0f, 1.0f);
@@ -50,6 +58,7 @@ void ChassisTankDriveCommand::execute()
 
     // Set the velocity of the chassis
     chassis.setVelocityTankDrive(leftmps, rightmps);
+#endif
 }
 
 // STEP 3 (Tank Drive): end function

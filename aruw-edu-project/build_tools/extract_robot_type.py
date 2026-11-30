@@ -18,7 +18,7 @@
 from SCons.Script import *
 
 ROBOT_TYPE_FILE     = "robot-type/robot_type.hpp"
-VALID_ROBOT_TYPES   = [ "TARGET_STANDARD" ]
+VALID_ROBOT_TYPES   = [ "TARGET_STANDARD", "TARGET_MOTOR_CAN_TEST" ]
 
 def get_robot_type():
     robot_type = ARGUMENTS.get("robot")

@@ -43,7 +43,11 @@ Robot::Robot(Drivers &drivers)
               MotorId::MOTOR3, //right front (M3508)
               MotorId::MOTOR4, //right back (M3508)
               CanBus::CAN_BUS1, //chassis bus
+#if defined(TARGET_MOTOR_CAN_TEST)
+              {100.0f, 0.0f, 0.0f, 0.0f, 3000.0f}}),
+#else
               {1.0f, 0.0f, 0.0f, 0.0f, 16000.0f}}),
+#endif
       chassisTankDriveCommand(chassis, drivers.controlOperatorInterface),
       agitatorMotor(
           &drivers,
@@ -87,8 +91,10 @@ void Robot::initializeSubsystems()
     // STEP 4 (Tank Drive): initialize declared ChassisSubsystem
     chassis.initialize( );
     
+#if !defined(TARGET_MOTOR_CAN_TEST)
     // STEP 4 (Agitator Control): initialize declared VelocityAgitatorSubsystem
     velocityAgitatorSubsystem.initialize( );
+#endif
 }
 
 void Robot::registerSoldierSubsystems()
@@ -96,8 +102,10 @@ void Robot::registerSoldierSubsystems()
     // STEP 5 (Tank Drive): register declared ChassisSubsystem
     drivers.commandScheduler.registerSubsystem(&chassis);
 
+#if !defined(TARGET_MOTOR_CAN_TEST)
     // STEP 5 (Agitator Control): register declared VelocityAgitatorSubsystem
     drivers.commandScheduler.registerSubsystem(&velocityAgitatorSubsystem);
+#endif
 }
 
 void Robot::setDefaultSoldierCommands()
@@ -110,8 +118,10 @@ void Robot::startSoldierCommands() {}
 
 void Robot::registerSoldierIoMappings()
 {
+#if !defined(TARGET_MOTOR_CAN_TEST)
     // STEP 9 (Agitator Control): register HoldRepeatCommandMapping and HoldCommandMapping
     drivers.commandMapper.addMap(&rightSwitchUp);
     drivers.commandMapper.addMap(&leftMousePressed);
+#endif
 }
 }  // namespace control

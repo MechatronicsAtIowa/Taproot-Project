@@ -157,6 +157,14 @@ The below commands require that your working directory is `/aruw-edu-project` (w
 - `scons build`: Builds the firmware image for the hardware target. Creates a "release" folder located in `build/hardware/` which contains the final `.elf` file as well as the intermediate object files (`.o`).
 - `scons build-tests`: Builds a program which hosts our unit tests. This executable can be run on your host computer (only supported on Linux) and prints results for each unit test run.
 - `scons run`: Builds as with `scons build` and then programs the board.
+- `scons run profile=debug robot=TARGET_MOTOR_CAN_TEST`: Programs a test firmware that requests
+  500 gearbox-output RPM (about 9500 motor RPM) from motor ID 1 on CAN1 continuously, with the
+  motor command limited to 3000.
+  It runs until power is removed; secure the motor before testing.
+- To read motor feedback, connect a 3.3 V-logic USB-to-UART adapter to UART3 (board TX PD8 to
+  adapter RX, board RX PD9 to adapter TX, and common ground; leave adapter VCC disconnected),
+  open it at 115200 baud, then send `motorinfo -S motor 1 can 1`. It streams online status,
+  encoder count, RPM, and output command.
 - `scons run-tests`: Builds and runs the unit test program.
 - `scons size`: Prints statistics on program size and (statically-)allocated memory. Note that the reported available heap space is an upper bound, and this tool has no way of knowing about the real size of dynamic allocations.
 
@@ -176,6 +184,7 @@ Usage: scons <target> [profile=<debug|release|fast>] [robot=TARGET_<ROBOT_TYPE>]
     "TARGET_<ROBOT_TYPE>" is an optional argument that can override whatever robot type has been specified in robot_type.hpp.
         - <ROBOT_TYPE> must be one of the following:
             - STANDARD
+            - MOTOR_CAN_TEST (tests motor ID 1 on CAN1 at 500 gearbox-output RPM)
     "tutorial_to_test" is an optional parameter that allows you to build the unit tests for only the tutorial you are working on.
         This is useful since not all unit tests will compile until all tutorials are complete, yet you want to run unit tests on all
         tutorials as you go

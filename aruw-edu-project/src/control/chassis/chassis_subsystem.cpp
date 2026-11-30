@@ -55,10 +55,14 @@ ChassisSubsystem::ChassisSubsystem(Drivers& drivers, const ChassisConfig& config
 // STEP 2 (Tank Drive): initialize function
 void ChassisSubsystem::initialize()
 {
+#if defined(TARGET_MOTOR_CAN_TEST)
+    motors[static_cast<std::size_t>(MotorId::LF)].initialize();
+#else
     for (Motor& motor : motors)
     {
         motor.initialize();
     }
+#endif
 }
 
 // STEP 3 (Tank Drive): setVelocityTankDrive function
@@ -78,12 +82,21 @@ void ChassisSubsystem::setVelocityTankDrive(float left, float right)
 // STEP 4 (Tank Drive): refresh function
 void ChassisSubsystem::refresh()
 {
+#if defined(TARGET_MOTOR_CAN_TEST)
+    constexpr std::size_t TEST_MOTOR_INDEX = static_cast<std::size_t>(MotorId::LF);
+    const float error = desiredOutput[TEST_MOTOR_INDEX] -
+                        motors[TEST_MOTOR_INDEX].getShaftRPM();
+    pidControllers[TEST_MOTOR_INDEX].update(error);
+    motors[TEST_MOTOR_INDEX].setDesiredOutput(
+        static_cast<int32_t>(pidControllers[TEST_MOTOR_INDEX].getValue()));
+#else
     for (size_t i = 0; i < motors.size(); i++)
     {
         float error = desiredOutput[i] - motors[i].getShaftRPM();
         pidControllers[i].update(error);
         motors[i].setDesiredOutput(static_cast<int32_t>(pidControllers[i].getValue()));
     }
+#endif
 }
 
 }  // namespace control::chassis

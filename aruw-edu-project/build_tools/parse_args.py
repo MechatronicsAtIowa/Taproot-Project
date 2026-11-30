@@ -39,6 +39,7 @@ USAGE = "Usage: scons <target> [profile=<debug|release|fast>] [robot=TARGET_<ROB
     \"TARGET_<ROBOT_TYPE>\" is an optional argument that can override whatever robot type has been specified in robot_type.hpp.\n\
         - <ROBOT_TYPE> must be one of the following:\n\
             - STANDARD\n\
+            - MOTOR_CAN_TEST (tests motor ID 1 on CAN1 at 500 gearbox-output RPM)\n\
     \"tutorial_to_test\" is an optional parameter that allows you to build the unit tests for only the tutorial you are working on.\n\
         This is useful since not all unit tests will compile until all tutorials are complete, yet you want to run unit tests on all\n\
         tutorials as you go"

@@ -19,7 +19,7 @@
 
 #pragma once
 
-#if defined(TARGET_STANDARD)
+#if defined(TARGET_STANDARD) || defined(TARGET_MOTOR_CAN_TEST)
 #include "standard.hpp"
 #else
 #error "standard only robot supported"

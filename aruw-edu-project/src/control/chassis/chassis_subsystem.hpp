@@ -71,7 +71,11 @@ public:
     using Motor = tap::motor::DjiMotor;
 #endif
 
-    static constexpr float MAX_WHEELSPEED_RPM = 7000;
+#if defined(TARGET_MOTOR_CAN_TEST)
+    static constexpr float MAX_WHEELSPEED_RPM = 9500;
+#else
+    static constexpr float MAX_WHEELSPEED_RPM = 100;
+#endif
 
     ChassisSubsystem(Drivers& drivers, const ChassisConfig& config);
 
